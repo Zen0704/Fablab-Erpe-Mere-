@@ -1,0 +1,981 @@
+<html lang="nl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>FabLab Erpe-Mere · Interactieve ontdekkingstool</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg-base: #0f172a;
+      --surface: #1e293b;
+      --surface-light: #334155;
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --accent: #38bdf8;
+      --accent-hover: #7dd3fc;
+      --accent-warning: #fbbf24;
+      --accent-success: #34d399;
+      --accent-danger: #f87171;
+      --border: #334155;
+      --radius-xl: 1.75rem;
+      --radius-lg: 1.25rem;
+      --shadow-sm: 0 4px 12px rgba(0,0,0,0.3);
+      --shadow-md: 0 8px 24px rgba(0,0,0,0.4);
+    }
+    body { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; color: var(--text-primary); min-height: 100vh; padding-bottom: 180px; }
+    .app { max-width: 1280px; margin: 0 auto; padding: 1.5rem; }
+    .screen { display: none; animation: fadeIn 0.35s ease; }
+    .screen.active { display: block; }
+    .screen:not(.active) { display: none !important; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px);} to { opacity: 1; transform: translateY(0);} }
+    .hero-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: center; min-height: 85vh; }
+    .glass-card { background: rgba(30,41,59,0.8); backdrop-filter: blur(16px); border: 1px solid rgba(56,189,248,0.2); border-radius: var(--radius-xl); padding: 2rem; box-shadow: var(--shadow-md); }
+    .tag { background: rgba(56,189,248,0.2); color: var(--accent); padding: 0.35rem 1rem; border-radius: 40px; font-size: 0.85rem; font-weight: 600; display: inline-block; margin-bottom: 1rem; }
+    h1 { font-size: 2.2rem; margin-bottom: 1rem; background: linear-gradient(135deg, #7dd3fc, #38bdf8); background-clip: text; -webkit-background-clip: text; color: transparent; }
+    .lead { color: var(--text-secondary); line-height: 1.5; margin: 1rem 0; }
+    .action-group { display: flex; gap: 1rem; flex-wrap: wrap; margin: 1.8rem 0 1rem; }
+    button { transition: all 0.2s ease; font-weight: 600; border: none; border-radius: 2rem; padding: 0.8rem 1.8rem; font-size: 0.95rem; cursor: pointer; background: var(--surface-light); color: var(--text-primary); border: 1px solid rgba(56,189,248,0.3); }
+    button:hover { transform: translateY(-2px); filter: brightness(1.05); }
+    .btn-primary { background: var(--accent); color: #0f172a; border: none; box-shadow: 0 8px 16px rgba(56,189,248,0.3); }
+    .btn-primary:hover { background: var(--accent-hover); transform: translateY(-2px); }
+    .btn-secondary { background: #334155; }
+    .btn-secondary:hover { background: #475569; }
+
+    .wheel-container { display: flex; justify-content: center; align-items: center; }
+    .gashapon-machine { position: relative; width: min(82vw, 430px); display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+    .machine-top { width: 100%; aspect-ratio: 1 / 1; position: relative; }
+    .machine-globe { width: 100%; height: 100%; border-radius: 50%; position: relative; overflow: hidden; border: 4px solid rgba(125,211,252,0.45); background: radial-gradient(circle at 30% 24%, rgba(255,255,255,0.4), rgba(125,211,252,0.18) 24%, rgba(30,41,59,0.92) 62%, rgba(15,23,42,0.98) 100%); box-shadow: inset 0 10px 40px rgba(255,255,255,0.08), inset 0 -16px 32px rgba(15,23,42,0.7), 0 24px 44px rgba(0,0,0,0.45); }
+    .machine-globe::before { content: ''; position: absolute; inset: 14% 16% auto 18%; height: 20%; border-radius: 999px; background: linear-gradient(180deg, rgba(255,255,255,0.34), rgba(255,255,255,0.04)); filter: blur(2px); }
+    .capsule-decor { position: absolute; width: 86px; height: 86px; border-radius: 50%; box-shadow: inset 0 -6px 12px rgba(0,0,0,0.2), 0 10px 20px rgba(0,0,0,0.22); }
+    .capsule-decor::before, .capsule-decor::after { content: ''; position: absolute; left: 0; width: 100%; height: 50%; }
+    .capsule-decor::before { top: 0; border-radius: 999px 999px 18px 18px; }
+    .capsule-decor::after { bottom: 0; border-radius: 18px 18px 999px 999px; }
+    .capsule-a { left: 12%; top: 40%; transform: rotate(-12deg); }
+    .capsule-a::before { background: #fbbf24; }
+    .capsule-a::after { background: #f87171; }
+    .capsule-b { right: 16%; top: 34%; transform: rotate(16deg); }
+    .capsule-b::before { background: #34d399; }
+    .capsule-b::after { background: #38bdf8; }
+    .capsule-c { left: 38%; top: 18%; transform: rotate(8deg); }
+    .capsule-c::before { background: #a78bfa; }
+    .capsule-c::after { background: #fb923c; }
+    .machine-logo { position: absolute; left: 50%; bottom: 16%; transform: translateX(-50%); background: rgba(15,23,42,0.9); color: var(--text-primary); border: 2px solid rgba(56,189,248,0.35); border-radius: 999px; padding: 0.7rem 1.2rem; font-weight: 800; letter-spacing: 0.08em; box-shadow: 0 0 0 4px rgba(56,189,248,0.12); }
+    .machine-base { width: 72%; min-height: 180px; margin-top: -24px; padding: 1rem 1rem 1.2rem; border-radius: 2rem; background: linear-gradient(180deg, #334155 0%, #1e293b 40%, #0f172a 100%); border: 1px solid rgba(56,189,248,0.26); box-shadow: var(--shadow-md); position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1rem; }
+    .machine-handle-wrap { display: flex; justify-content: center; margin-top: -8px; }
+    .machine-handle { position: relative; width: 128px; height: 128px; border-radius: 50%; border: 8px solid rgba(248,250,252,0.1); background: radial-gradient(circle at 35% 35%, rgba(255,255,255,0.14), rgba(30,41,59,0.96)); box-shadow: inset 0 0 20px rgba(255,255,255,0.05), 0 10px 22px rgba(0,0,0,0.28); display: flex; align-items: center; justify-content: center; padding: 0; }
+    .machine-handle::before { content: ''; width: 12px; height: 66px; border-radius: 999px; background: linear-gradient(180deg, #fbbf24, #f59e0b); box-shadow: 0 4px 12px rgba(251,191,36,0.35); }
+    .machine-handle::after { content: ''; position: absolute; top: 14px; width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(180deg, #fde68a, #f59e0b); box-shadow: 0 4px 12px rgba(251,191,36,0.4); }
+    .machine-handle:hover { transform: translateY(-2px); }
+    .machine-slot { width: 70%; height: 16px; border-radius: 999px; background: rgba(15,23,42,0.95); border: 1px solid rgba(56,189,248,0.16); }
+    .machine-chute { width: 76%; min-height: 88px; border-radius: 1.2rem; background: linear-gradient(180deg, rgba(15,23,42,0.98), rgba(30,41,59,0.92)); border: 1px solid rgba(56,189,248,0.22); display: flex; align-items: center; justify-content: center; padding: 0.6rem; position: relative; overflow: hidden; }
+    .capsule-drop { width: 94px; height: 94px; border-radius: 50%; border: none; padding: 0; display: none; position: relative; background: none; box-shadow: none; }
+    .capsule-drop.is-visible { display: block; animation: capsuleDropIn 0.65s cubic-bezier(0.2, 0.8, 0.2, 1), capsuleBounce 2.3s ease-in-out infinite 0.8s; }
+    .capsule-drop::before, .capsule-drop::after { content: ''; position: absolute; left: 0; width: 100%; height: 50%; transition: transform 0.35s ease, filter 0.35s ease; }
+    .capsule-drop::before { top: 0; border-radius: 999px 999px 18px 18px; background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%); }
+    .capsule-drop::after { bottom: 0; border-radius: 18px 18px 999px 999px; background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 100%); }
+    .capsule-drop span { position: relative; z-index: 2; display: inline-flex; align-items: center; justify-content: center; width: 100%; height: 100%; padding: 1.2rem; text-align: center; font-size: 0.78rem; line-height: 1.15; font-weight: 800; color: #0f172a; }
+    .capsule-drop:hover::before { transform: translateY(-6px) rotate(-8deg); }
+    .capsule-drop:hover::after { transform: translateY(6px) rotate(8deg); }
+    .capsule-drop.opening::before { transform: translate(-22px, -18px) rotate(-22deg); filter: brightness(1.08); }
+    .capsule-drop.opening::after { transform: translate(22px, 18px) rotate(22deg); filter: brightness(1.08); }
+    .gashapon-machine.is-spinning .machine-globe { animation: globeShake 0.55s ease-in-out 4; }
+    .gashapon-machine.is-spinning .machine-handle { animation: handleTurn 0.8s ease-in-out 3; }
+    @keyframes globeShake { 0%,100% { transform: rotate(0deg); } 20% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } 80% { transform: rotate(-1deg); } }
+    @keyframes handleTurn { 0% { transform: rotate(0deg); } 50% { transform: rotate(140deg); } 100% { transform: rotate(0deg); } }
+    @keyframes capsuleDropIn { 0% { transform: translateY(-80px) scale(0.6); opacity: 0; } 70% { transform: translateY(8px) scale(1.04); opacity: 1; } 100% { transform: translateY(0) scale(1); opacity: 1; } }
+    @keyframes capsuleBounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+
+    .status { margin-top: 1rem; font-weight: 600; color: var(--accent); font-size: 0.9rem; text-align: center; }
+    .lab-layout { display: grid; grid-template-columns: 1.3fr 0.9fr; gap: 1.8rem; }
+    .image-stage { background: #0f172a; border-radius: 1.75rem; overflow: hidden; position: relative; border: 1px solid rgba(56,189,248,0.2); min-height: 480px; }
+    .room-photo { width: 100%; height: 100%; object-fit: cover; min-height: 480px; display: block; }
+    .hotspot { position: absolute; width: 20px; height: 20px; background: var(--accent-warning); border-radius: 50%; border: 2px solid white; font-size: 0; cursor: pointer; box-shadow: 0 0 0 3px rgba(251,191,36,0.4); transition: all 0.15s; transform: translate(-50%,-50%); user-select: none; z-index: 20; }
+    .hotspot:hover { transform: translate(-50%,-50%) scale(1.3); background: #fcd34d; box-shadow: 0 0 0 4px rgba(251,191,36,0.6); }
+    .sidepanel { display: flex; flex-direction: column; gap: 1.5rem; }
+    .info-box, .notes-box, .extra-image-box { background: rgba(30,41,59,0.8); backdrop-filter: blur(8px); border-radius: 1.5rem; padding: 1.4rem; border: 1px solid rgba(56,189,248,0.2); }
+    .info-box h3, .notes-box h4 { margin-bottom: 0.5rem; color: var(--accent); font-weight: 600; }
+    .extra-image-box { text-align: center; }
+    .extra-image-box img { max-width: 100%; border-radius: 1rem; margin-top: 0.5rem; }
+    .toggle-switch { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; cursor: pointer; }
+    .toggle-switch input { width: auto; margin: 0; }
+    .hotspot-list { max-height: 150px; overflow-y: auto; background: #0f172a; border-radius: 0.75rem; padding: 0.5rem; border: 1px solid #334155; }
+    .hotspot-list-item { display: flex; justify-content: space-between; align-items: center; background: #1e293b; margin: 0.25rem 0; padding: 0.4rem 0.6rem; border-radius: 0.5rem; font-size: 0.85rem; gap: 8px; border: 1px solid #334155; }
+    .hotspot-list-item button { background: var(--accent-danger); border: none; padding: 0.2rem 0.6rem; border-radius: 2rem; font-size: 0.7rem; font-weight: bold; cursor: pointer; transition: 0.2s; color: white; }
+    .hotspot-list-item button:hover { transform: scale(1.05); }
+    .hotspot-list-item .edit-hotspot-btn { background: var(--accent); margin-right: 4px; color: #0f172a; }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 1rem; }
+    .modal-overlay.open { display: flex; }
+    .modal-card { background: #1e293b; max-width: 860px; width: 100%; border-radius: 2rem; border: 1px solid #334155; overflow: hidden; box-shadow: var(--shadow-md); animation: modalPop 0.25s ease; }
+    @keyframes modalPop { from { opacity:0; transform:scale(0.96);} to { opacity:1; transform:scale(1);} }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 1.2rem 1.8rem; border-bottom: 1px solid #334155; background: #0f172a; }
+    .modal-body { padding: 1.8rem; background: #1e293b; }
+    .rooms-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px,1fr)); gap: 1rem; margin-top: 0.5rem; }
+    .room-card-select { background: #1e293b; border-radius: 1.2rem; padding: 1rem; cursor: pointer; border: 1px solid #334155; transition: 0.2s; }
+    .room-card-select:hover { background: #334155; transform: translateY(-2px); border-color: var(--accent); }
+    .media-frame { aspect-ratio: 16/9; background: #0f172a; border-radius: 1rem; overflow: hidden; }
+    iframe { width: 100%; height: 100%; border: 0; }
+    input, select, textarea { background: #0f172a; border: 1px solid #334155; border-radius: 0.75rem; padding: 0.6rem; color: var(--text-primary); width: 100%; margin-top: 0.25rem; }
+    label { font-weight: 600; margin-top: 0.8rem; display: block; color: var(--text-secondary); }
+    .topbar { display: flex; justify-content: space-between; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 0.5rem; }
+    .title-group { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+    .intro-container { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.25rem; }
+    .intro-container .lead { margin: 0; }
+    .edit-title-btn, .edit-intro-btn, .edit-desc-btn, .edit-notes-title-btn, .edit-notes-toggle-btn, .edit-extra-image-btn { background: var(--accent); color: #0f172a; padding: 0.3rem 0.8rem; border-radius: 2rem; font-weight: bold; font-size: 0.8rem; transition: 0.2s; border: none; }
+    .edit-desc-btn, .edit-notes-title-btn, .edit-notes-toggle-btn, .edit-extra-image-btn { padding: 0.4rem 1rem; margin-top: 0.8rem; }
+    .status-message { position: fixed; bottom: 100px; right: 20px; background: var(--accent-success); color: #0f172a; padding: 0.5rem 1rem; border-radius: 2rem; z-index: 300; font-size: 0.8rem; animation: fadeOut 3s forwards; }
+    @keyframes fadeOut { 0% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+    @media (max-width: 780px) {
+      .hero-grid { grid-template-columns: 1fr; gap: 1.5rem; }
+      .lab-layout { grid-template-columns: 1fr; }
+      .gashapon-machine { width: min(88vw, 360px); }
+      .machine-base { width: 82%; }
+      .app { padding: 1rem; }
+      body { padding-bottom: 260px; }
+    }
+    .uitleg-box { background: rgba(56,189,248,0.1); border-left: 3px solid var(--accent); padding: 0.8rem; margin-bottom: 1rem; border-radius: 0.5rem; font-size: 0.9rem; line-height: 1.4; }
+    .tekst-only { background: #0f172a; padding: 1rem; border-radius: 1rem; font-size: 1rem; line-height: 1.5; border: 1px solid #334155; }
+    .editor-panel { position: fixed; bottom: 20px; left: 20px; right: 20px; background: #1e293b; border: 1px solid var(--accent); border-radius: 1.25rem; padding: 1rem; backdrop-filter: blur(16px); z-index: 200; display: none; flex-direction: column; gap: 0.75rem; box-shadow: var(--shadow-md); }
+    .editor-panel h4 { font-size: 1rem; margin-bottom: 0.5rem; color: var(--text-primary); }
+    .editor-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+    .editor-field { margin-bottom: 0.5rem; }
+    .editor-field label { font-size: 0.8rem; font-weight: bold; display: block; margin-bottom: 0.2rem; }
+    .editor-field input, .editor-field textarea { width: 100%; background: #0f172a; border: 1px solid #334155; border-radius: 0.75rem; padding: 0.4rem; color: var(--text-primary); }
+    .quiz-option { background: #334155; margin: 0.5rem 0; padding: 0.75rem; border-radius: 0.75rem; cursor: pointer; transition: 0.1s; border-left: 4px solid var(--accent); }
+    .quiz-option:hover { background: #475569; }
+    .quiz-option.correct { background: #2e7d32; border-left-color: #81c784; }
+    .quiz-option.wrong { background: #c62828; border-left-color: #ef9a9a; }
+    .quiz-feedback { margin-top: 0.75rem; font-style: italic; color: #fbbf24; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <section id="screen-wheel" class="screen active">
+    <div class="hero-grid">
+      <div class="glass-card">
+        <div class="tag" id="mainTag">Zende Maes | Assisteren in diverse contexten </div>
+        <h1 id="mainTitle">FabLab Erpe-Mere<br>interactieve ontdekkingstool</h1>
+        <p class="lead" id="mainDescription">Deze tool laat je het FabLab visueel en zelfstandig verkennen. Je draait aan het rad of kiest zelf een zone. Elke hoek bevat foto's met interactieve hotspots (cirkels). Daarin vind je video's, veiligheidstips, uitleg over materialen en praktijkvoorbeelden.</p>
+        <div class="action-group">
+          <button class="btn-primary" id="spinBtn">Draai aan de capsulemachine</button>
+          <button class="btn-secondary" id="showAllBtn">Toon alle hoeken</button>
+        </div>
+        <div class="status" id="spinStatus">Capsule geopend: Vinylplaatensnijder</div>
+      </div>
+      <div class="wheel-container">
+        <div class="gashapon-machine" id="gashaponMachine">
+          <div class="machine-top">
+            <div class="machine-globe">
+              <div class="capsule-decor capsule-a"></div>
+              <div class="capsule-decor capsule-b"></div>
+              <div class="capsule-decor capsule-c"></div>
+              <div class="machine-logo">FABLAB</div>
+            </div>
+          </div>
+          <div class="machine-base">
+            <div class="machine-handle-wrap">
+              <button class="machine-handle" id="spinBtn" aria-label="Draai aan de capsulemachine"></button>
+            </div>
+            <div class="machine-slot"></div>
+            <div class="machine-chute">
+              <button class="capsule-drop" id="capsuleDrop" aria-label="Open capsule" style="display: none;">
+                <span>Open<br>capsule</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="screen-room" class="screen">
+    <div class="topbar">
+      <div>
+        <div class="title-group"><h2 id="roomTitle">Het Open-FabLab</h2></div>
+        <div class="intro-container"><p class="lead" id="roomIntro">Vrije werkruimte voor eigen projecten, experimenten en begeleiding op maat.</p></div>
+      </div>
+      <div><button id="backBtn" class="btn-secondary">Terug naar overzicht</button></div>
+    </div>
+    <div class="lab-layout">
+      <div class="image-stage" id="imageStage" style="cursor: default;">
+        <img class="room-photo" id="roomPhoto" alt="fablab hoek" src="https://static.wixstatic.com/media/nsplsh_6c71647257324f2d474b41~mv2_d_7360_4912_s_4_2.jpg/v1/fill/w_1135,h_697,al_c,q_90,enc_avif,quality_auto/nsplsh_6c71647257324f2d474b41~mv2_d_7360_4912_s_4_2.jpg">
+        <div id="hotspotsLayer"><div class="hotspot" style="left: 82.7963%; top: 60.8265%;"></div><div class="hotspot" style="left: 38.9298%; top: 80.2131%;"></div><div class="hotspot" style="left: 30.3257%; top: 26.2076%;"></div></div>
+      </div>
+      <div class="sidepanel">
+        <div class="info-box"><h3>Over deze zone</h3><p id="roomDetails">Het OpenFabLab is het moment waarop bezoekers zelfstandig of met ondersteuning aan hun eigen ideeën kunnen werken. Er is begeleiding aanwezig, maar de nadruk ligt op zelf aan de slag gaan, uitproberen en leren door te maken. Het OpenFabLab is toegankelijk voor jongeren en volwassenen uit de buurt en vormt een laagdrempelige kennismaking met technologie, digitale fabricatie en creatief ontwerp.</p></div>
+        <div class="notes-box" id="notesContainer" style="display: block;"><h4 id="notesTitle">Aanvullende notities</h4><p id="roomNotes">De praktijkdoelstelling van het OpenFabLab is om bezoekers te laten oefenen met ontwerpen, bouwen, testen en bijsturen in een echte maakomgeving. Leerlingen en andere deelnemers ontwikkelen daarbij technische vaardigheden, probleemoplossend denken en zelfstandigheid. Tegelijk krijgen ze de kans om hun eigen project uit te werken met ondersteuning van vrijwilligers of begeleiders wanneer dat nodig is.</p></div>
+        <div class="extra-image-box" id="extraImageContainer" style="display: none;"><img id="extraImage" src="" alt="Extra afbeelding" style="max-width:100%; border-radius:0.75rem;"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="wheelEditor" class="editor-panel" style="display: none;">
+  <div style="display: flex; justify-content: space-between;"><h4>BEWERKMODUS (Hoofdmenu)</h4><button id="exitEditBtnWheel" style="background:var(--accent-danger); color:white; padding:0.2rem 1rem;">Uitzetten</button></div>
+  <div class="editor-field"><label>Tag</label><input type="text" id="editMainTag"></div>
+  <div class="editor-field"><label>Hoofdtitel (&lt;br&gt; voor nieuwe regel)</label><textarea id="editMainTitle" rows="2"></textarea></div>
+  <div class="editor-field"><label>Uitleg</label><textarea id="editMainDescription" rows="3"></textarea></div>
+  <div class="editor-actions"><button id="saveWheelSettingsBtn" class="btn-primary">Opslaan</button></div>
+</div>
+
+<div id="roomEditor" class="editor-panel" style="display: none;">
+  <div style="display: flex; justify-content: space-between;"><h4>BEWERKMODUS (Zone)</h4><button id="exitEditBtnRoom" style="background:var(--accent-danger); color:white; padding:0.2rem 1rem;">Uitzetten</button></div>
+  <div class="editor-actions">
+    <button id="addHotspotBtn" style="background:var(--accent-success); color:#0f172a;">+ Hotspot toevoegen (klik op foto)</button>
+    <button id="changeZoneImageBtn" style="background:var(--accent); color:#0f172a;">URL zone-afbeelding</button>
+    <button id="setExtraImageBtn" style="background:var(--accent); color:#0f172a;">🖼️ Extra afbeelding (link)</button>
+  </div>
+  <div><div style="font-size:0.8rem;">Hotspots (bewerken / verwijderen):</div><div id="hotspotListEditor" class="hotspot-list"><div class="hotspot-list-item"><span><strong>1. De website van Fablab</strong><br><small>(940px, 424px) · link</small></span><div><button class="edit-hotspot-btn">✏️</button><button class="delete-hotspot-btn">🗑️</button></div></div><div class="hotspot-list-item"><span><strong>2. Openingsuren &amp; Materiaal info</strong><br><small>(442px, 559px) · text</small></span><div><button class="edit-hotspot-btn">✏️</button><button class="delete-hotspot-btn">🗑️</button></div></div><div class="hotspot-list-item"><span><strong>3. Abonnement</strong><br><small>(344px, 183px) · text</small></span><div><button class="edit-hotspot-btn">✏️</button><button class="delete-hotspot-btn">🗑️</button></div></div></div></div>
+</div>
+
+<div class="modal-overlay" id="hotspotModal"><div class="modal-card"><div class="modal-header"><div><h3 id="modalTitle">Abonnement</h3></div><button class="btn-secondary" id="closeModalBtn">Sluiten</button></div><div class="modal-body" id="modalMediaContainer"><div id="modalMedia"><div class="tekst-only">Een FabLab-abonnement kost €150 per jaar. Inwoners van Erpe-Mere en studenten krijgen €25 korting. Abonnees kunnen de lasercutter tot 2 uur per dag reserveren, betalen geen lasertijd en krijgen voordeligere prijzen voor 3D-printmateriaal. Van abonnees wordt verwacht dat zij hun realisaties op de webpagina van FabLab Erpe-Mere plaatsen.</div></div></div></div></div>
+<div class="modal-overlay" id="editHotspotModal">
+  <div class="modal-card"><div class="modal-header"><h3>Hotspot bewerken</h3><button class="btn-secondary" id="closeEditHotspotBtn">Sluiten</button></div>
+  <div class="modal-body">
+    <label>Titel</label><input type="text" id="hotspotTitle">
+    <label>Uitleg (optioneel)</label><textarea id="hotspotText" rows="2"></textarea>
+    <label>Type</label>
+    <select id="hotspotType">
+      <option value="text">Alleen tekst</option>
+      <option value="video">Video (URL of embed)</option>
+      <option value="image">Afbeelding (URL)</option>
+      <option value="link">Externe link (URL)</option>
+      <option value="quiz">Quiz (meerkeuze)</option>
+    </select>
+    <div id="urlField" style="display: none; margin-top: 0.5rem;"><label>URL</label><input type="url" id="hotspotUrl" placeholder="https://..."></div>
+    <div id="quizFields" style="display: none; margin-top: 1rem;">
+        <label>Vraag</label><input type="text" id="quizQuestion" placeholder="Wat is het juiste antwoord?">
+        <label>Antwoord 1</label><input type="text" id="quizOpt1">
+        <label>Antwoord 2</label><input type="text" id="quizOpt2">
+        <label>Antwoord 3</label><input type="text" id="quizOpt3">
+        <label>Antwoord 4</label><input type="text" id="quizOpt4">
+        <label>Juiste antwoord (nummer)</label>
+        <select id="quizCorrect"><option value="0">Antwoord 1</option><option value="1">Antwoord 2</option><option value="2">Antwoord 3</option><option value="3">Antwoord 4</option></select>
+      </div>
+    <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+      <button class="btn-primary" id="saveHotspotBtn">Opslaan</button>
+      <button class="btn-secondary" id="cancelEditHotspotBtn">Annuleren</button>
+    </div>
+  </div></div>
+</div>
+<div class="modal-overlay" id="editTitleModal"><div class="modal-card"><div class="modal-header"><h3>Zone titel bewerken</h3><button class="btn-secondary" id="closeTitleEditBtn">Sluiten</button></div><div class="modal-body"><input type="text" id="titleEditInput"><div style="margin-top:1rem;"><button class="btn-primary" id="saveTitleBtn">Opslaan</button><button class="btn-secondary" id="cancelTitleEditBtn">Annuleren</button></div></div></div></div>
+<div class="modal-overlay" id="editIntroModal"><div class="modal-card"><div class="modal-header"><h3>Introductietekst bewerken</h3><button class="btn-secondary" id="closeIntroEditBtn">Sluiten</button></div><div class="modal-body"><textarea id="introEditInput" rows="3"></textarea><div style="margin-top:1rem;"><button class="btn-primary" id="saveIntroBtn">Opslaan</button><button class="btn-secondary" id="cancelIntroEditBtn">Annuleren</button></div></div></div></div>
+<div class="modal-overlay" id="editDescriptionModal"><div class="modal-card"><div class="modal-header"><h3>Zonebeschrijving bewerken</h3><button class="btn-secondary" id="closeDescEditBtn">Sluiten</button></div><div class="modal-body"><textarea id="descriptionEditInput" rows="5"></textarea><div style="margin-top:1rem;"><button class="btn-primary" id="saveDescriptionBtn">Opslaan</button><button class="btn-secondary" id="cancelDescEditBtn">Annuleren</button></div></div></div></div>
+<div class="modal-overlay" id="editNotesModal"><div class="modal-card"><div class="modal-header"><h3>Notities bewerken</h3><button class="btn-secondary" id="closeNotesEditBtn">Sluiten</button></div><div class="modal-body"><label>Titel van het vak</label><input type="text" id="notesTitleEditInput" placeholder="Titel"><label>Inhoud</label><textarea id="notesContentEditInput" rows="6" placeholder="Vul hier aanvullende informatie, tips of opmerkingen in..."></textarea><div style="margin-top:0.5rem;"><label class="toggle-switch"><input type="checkbox" id="notesEnabledEditInput"> <span>Notities-vak weergeven</span></label></div><div style="margin-top:1rem;"><button class="btn-primary" id="saveNotesBtn">Opslaan</button><button class="btn-secondary" id="cancelNotesEditBtn">Annuleren</button></div></div></div></div>
+<div class="modal-overlay" id="setZoneImageModal"><div class="modal-card"><div class="modal-header"><h3>Zone achtergrondafbeelding</h3><button class="btn-secondary" id="closeZoneImageModalBtn">Sluiten</button></div><div class="modal-body"><label>URL</label><input type="url" id="zoneImageUrl" placeholder="https://..."><div style="margin-top:1rem;"><button class="btn-primary" id="saveZoneImageBtn">Toepassen</button></div></div></div></div>
+<div class="modal-overlay" id="setExtraImageModal"><div class="modal-card"><div class="modal-header"><h3>Extra afbeelding (onder notities)</h3><button class="btn-secondary" id="closeExtraImageModalBtn">Sluiten</button></div><div class="modal-body"><label>URL van de afbeelding</label><input type="url" id="extraImageUrlInput" placeholder="https://..."><p style="font-size:0.8rem; margin-top:0.5rem;">Leeg laten om afbeelding te verwijderen.</p><div style="margin-top:1rem;"><button class="btn-primary" id="saveExtraImageBtn">Toepassen</button></div></div></div></div>
+<div class="modal-overlay" id="roomsListModal"><div class="modal-card"><div class="modal-header"><div><h3>Alle hoeken</h3></div><button class="btn-secondary" id="closeRoomListBtn">Sluiten</button></div><div class="modal-body" id="roomsListContainer"><div class="rooms-grid"><div class="room-card-select"><h4>De lasercutter</h4><p style="font-size:0.8rem;">Van kleur en lijn naar snijden, graveren en rasteren.</p></div><div class="room-card-select"><h4>Didactische toolkast</h4><p style="font-size:0.8rem;">Hulpmiddelen voor differentiatie.</p></div><div class="room-card-select"><h4>Stuurprogramma’s</h4><p style="font-size:0.8rem;">Software &amp; instellingen.</p></div><div class="room-card-select"><h4>De indeling van het lab</h4><p style="font-size:0.8rem;">Een opstelling met centrale werkbanken voor samenwerken, doorstromen en vei</p></div><div class="room-card-select"><h4>De Creatiekast</h4><p style="font-size:0.8rem;">Een overzicht van gemaakte werkstukken en creatieve resultaten uit verschil</p></div><div class="room-card-select"><h4>Vinylplaatensnijder</h4><p style="font-size:0.8rem;">Van afbeelding of tekst naar een sticker op maat.</p></div><div class="room-card-select"><h4>Afbeeldingpress</h4><p style="font-size:0.8rem;">Bedruk mokken, T-shirts, petten en nog zoveel meer...</p></div><div class="room-card-select"><h4>3D-printers</h4><p style="font-size:0.8rem;">Ontwerpen, slicen, printen.</p></div><div class="room-card-select"><h4>Het Open-FabLab</h4><p style="font-size:0.8rem;">Vrije werkruimte voor eigen projecten, experimenten en begeleiding op maat.</p></div></div></div></div></div>
+
+<script>
+  const defaultMain = {"tag":"Zende Maes | Assisteren in diverse contexten ","title":"FabLab Erpe-Mere<br>interactieve ontdekkingstool","description":"Deze tool laat je het FabLab visueel en zelfstandig verkennen. Je draait aan het rad of kiest zelf een zone. Elke hoek bevat foto's met interactieve hotspots (cirkels). Daarin vind je video's, veiligheidstips, uitleg over materialen en praktijkvoorbeelden."};
+
+  const defaultRooms = [{"name":"De lasercutter","intro":"Van kleur en lijn naar snijden, graveren en rasteren.","description":"Leer veilig werken, materiaalkeuze en voorbeeldprojecten.","image":"https://cdn.discordapp.com/attachments/1508215393783779330/1508217857287258122/20260520_204454_1.jpg?ex=6a14bcd6&is=6a136b56&hm=afcfe3c3fa210e1f9e5189c17e7057a222f796ce7cd7a48aacb2b6fd3dfd73ba&","hotspots":[{"x":80.18689117115528,"y":33.97452673820117,"title":"Laserinstellingen","text":"de mogelijke instellingen voor de laser\n","type":"image","url":"https://cdn.discordapp.com/attachments/1508215393783779330/1508215472464592998/20260520_214853_2.jpg?ex=6a14ba9d&is=6a13691d&hm=55bd025db643e9d6b848f659cfa0b706ed4254ced1d06ac2a4cbb1d8d941fb05&"},{"x":84.27733944549742,"y":63.286225246445085,"title":"Soorten materiaal","text":"MDF, populier, plexi. De laser snijdt of graveert jouw tekening op dit materiaal, je kan ook eigen materiaal meebrengen maar dan moet je zelf ook de lazer configureren zodanig dat deze correct werkt.","type":"image","url":"https://cdn.discordapp.com/attachments/1508215393783779330/1508421837325996032/image.png?ex=6a157acf&is=6a14294f&hm=ebcb697c7eb8faeec3955b74a87f7b62e3f74246f4c56e8445fd1ec0a5e644d2&"},{"x":30.678362057566005,"y":31.741254470906394,"title":"Laser in actie - bekijk de video","text":"","type":"video","url":"<iframe src=\"https://player.vimeo.com/video/1195296278?badge=0&amp;autopause=0&amp;player_id=0&amp;app_id=58479&amp;autoplay=1&amp;muted=1&amp;loop=1\" width=\"1080\" height=\"1920\" frameborder=\"0\" allow=\"autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share\" referrerpolicy=\"strict-origin-when-cross-origin\" title=\"20260520_215353\"></iframe>"},{"x":19.67646669899061,"y":48.21163744220536,"title":"Veilig rond de machine","text":"De deur van de lasercutter blijft tijdens het snijden dicht. De machine en de warme plaat worden enkel aangeraakt als de bewerking gedaan is en de machine is afgekoeld.","type":"text","url":""}],"details":"Een lasercutter snijdt en graveert materiaal aan de hand van een tekening uit de computer. Eerst wordt een tekening gemaakt in een programma zoals Inkscape, waarbij lijnen een kleur krijgen die aangeeft of ze moeten snijden, graveren of rasteren. Die tekening wordt dan doorgestuurd naar de software van de lasercutter via een speciaal programma (Retina Engrave). De laser volgt daarna precies de lijnen op het scherm en snijdt of grabeert het materiaal volgens de vormen en kleuren uit de tekening.","notesTitle":"Toepassing in praktijk","notesContent":"Leerlingen hebben bijvoorbeeld al eigen sleutelhangers gemaakt: ze tekenden een vorm of een naam, gaven de kleuren aan voor snijden en graveren, en kregen daarna een persoonlijk stukje materiaal als herinnering.","notesEnabled":true},{"name":"Didactische toolkast","intro":"Hulpmiddelen voor differentiatie.","description":"Stappenplannen, reflectiekaarten.","image":"https://cdn.discordapp.com/attachments/1508215393783779330/1508427145104457788/20260520_204501.jpg?ex=6a157fc0&is=6a142e40&hm=e3ad1bb58135145455d040243e38f4bdb76797c303cc6c79e349c4c15bc86a01&","hotspots":[{"x":81.59739057610085,"y":63.05671656599983,"title":"Ozobot","text":"Ozobot is een kleine robot die een route volgt via kleuren en lijnen. Leerlingen leren stap voor stap hoe ze de robot kunnen sturen door patronen te tekenen en zo kennis te maken met logisch denken en eenvoudig programmeren.","type":"image","url":"https://cdn.discordapp.com/attachments/1508215393783779330/1508428777758392451/ozobot.png?ex=6a158145&is=6a142fc5&hm=9271d5ba4cdc511ffacae85ee14d9512ae0a0b20a0bb6ae4d34ec3c7d17f9894&"},{"x":28.047808764940243,"y":50.15608023041236,"title":"Codey Rocky","text":"Codey Rocky is een programmeerbare robot waarmee leerlingen hun eerste code kunnen maken. Via eenvoudige blokken in een programmeeromgeving geven ze de robot opdrachten, zoals bewegen, draaien of reageren, waardoor programmeren zichtbaar en speels wordt.","type":"image","url":"https://cdn.discordapp.com/attachments/1508215393783779330/1508430524883144857/image.png?ex=6a1582e6&is=6a143166&hm=f36215fab04d985a616610d6c233816cc7088fb4d00658513a71e5185c89ec2e&"},{"x":26.30581390223476,"y":15.510548313882103,"title":"Quizvraag","text":"","type":"quiz","quizQuestion":"Waarom is het belangrijk om vooraf te weten welk leerjaar op bezoek komt?","quizOptions":["Zodat de workshop en het materiaal kunnen worden aangepast aan het niveau van de leerlingen.","Zodat alle leerlingen exact dezelfde opdracht krijgen, ongeacht hun niveau.","Zodat de workshop sneller voorbij is.","Zodat er geen uitleg meer nodig is."],"quizCorrect":0},{"x":97.53603385198572,"y":2.7310272978704933,"title":"Website Fablab met overzicht van alle didactische tools","text":"","type":"link","url":"https://sites.google.com/sjsmere.be/fablaberpemere-stem/programmeren/programmeren-unplugged?authuser=0"}],"details":"De didactische toolkast bevat verschillende tools en materialen die tijdens hoekenwerk en workshops worden ingezet. De inhoud wordt aangepast aan de doelgroep en het leerjaar, zodat leerlingen op een actieve en veilige manier kunnen experimenteren, ontwerpen en samenwerken.","notesTitle":"Toepassing in praktijk","notesContent":"Voorbeelden van tools zijn mBlock en Codey Rocky. Met mBlock leren leerlingen visueel programmeren in blokken, terwijl Codey Rocky een programmeerbare robot is die opdrachten uitvoert, zoals rijden, draaien en geluid maken.","notesEnabled":true},{"name":"Stuurprogramma’s","intro":"Software & instellingen.","description":"Bestandsvoorbereiding, snijparameters.","image":"https://cdn.discordapp.com/attachments/1508215393783779330/1508431683932917790/20260520_212328.jpg?ex=6a1583fa&is=6a14327a&hm=5622dcbd7a32240e716f68eca68a663521cfe1213fb153620cfef0fc8bda2eee&","hotspots":[{"x":75.88486798607131,"y":27.73505472916082,"title":"LightBurn","text":"LightBurn is de software waarmee de lasercutter wordt aangestuurd. Het programma leest het ontwerp in, laat toe om instellingen zoals snelheid en kracht aan te passen, en stuurt het bestand daarna door naar de machine.","type":"image","url":"https://lightburnsoftware.com/cdn/shop/files/first.jpg?v=1691711811&width=1920"},{"x":47.8159298276546,"y":79.15123550482667,"title":"Quizvraag","text":"","type":"quiz","quizQuestion":"Waarom denk je dat software in het FabLab even belangrijk is als de machine zelf?","quizOptions":["Omdat software dient om het materiaal te veranderen.","Omdat software de fysieke machine volledig digitaal vervangt.","Omdat software ervoor zorgt dat een digitaal ontwerp correct naar de machine wordt gestuurd.","Omdat software ervoor zorgt dat de machine sterker wordt dan normaal."],"quizCorrect":2}],"details":"Digitale software vormt de brug tussen het ontwerp op de computer en het resultaat op het materiaal. In het FabLab worden verschillende programma’s gebruikt, afhankelijk van de machine: zo leest de lasercutter het ontwerp via een stuurprogramma zoals Lightburn, terwijl een 3D-printer een ander programma (Bambulab) nodig heeft om een bestand om te zetten naar printinstructies. ","notesTitle":"Aanvullende nota","notesContent":"Alle gebruikte programma’s zijn beschikbaar op de aanwezige Chromebooks en laptops van het FabLab. Er zijn ook twee laadkasten voorzien, zodat leerlingen zelf niets moeten meebrengen en iedereen vrij gebruik kan maken van de aanwezige licenties.","notesEnabled":true},{"name":"De indeling van het lab","intro":"Een opstelling met centrale werkbanken voor samenwerken, doorstromen en veiligheid","description":"Looproutes, nooduitgang.","image":"https://cdn.discordapp.com/attachments/1508215393783779330/1508441111733993552/20260508_114553.jpg?ex=6a158cc2&is=6a143b42&hm=0947bc2076f300bbbd5e9c4230e61b7ee551a5d68ebf54d11f892b2a21f31f2d&","hotspots":[{"x":73.94422310756971,"y":59.582981218633044,"title":"Een station in het hoekenwerk","text":"Leerlingen werken hier alleen of in kleine groep aan een opdracht en schuiven daarna door naar een volgende hoek. Tijdens een workshop zijn er meestal 5 tot 6 hoeken voorzien, zodat iedereen op een actieve en afwisselende manier kan deelnemen.","type":"image","url":"https://cdn.discordapp.com/attachments/1508215393783779330/1508444246896541746/489667443_1269398168113217_2005644793324941204_n.jpg?ex=6a158fad&is=6a143e2d&hm=cbfe161ef019a9d9f36696c6590707c9249efc55b4364e3f54caf2b0b7ed8dec&"}],"details":"Het FabLab is zo ingericht dat leerlingen in verschillende hoeken kunnen werken. De werkbanken vormen het centrale deel van het lokaal, terwijl de machines langs de zijkanten staan opgesteld. Daardoor is er in het midden ruimte om samen te werken, uitleg te krijgen en materialen te gebruiken.","notesTitle":"Toepassing in praktijk","notesContent":"Leerlingen werken aan de banken in kleine groepen en schuiven tijdens hoekenwerk door van station naar station.","notesEnabled":true},{"name":"De Creatiekast","intro":"Een overzicht van gemaakte werkstukken en creatieve resultaten uit verschillende jaren.","description":"Materiaalkeuze: karton, hout, acryl.","image":"https://cdn.discordapp.com/attachments/1508215393783779330/1508446583694557285/20260520_202731.jpg?ex=6a1591db&is=6a14405b&hm=ac8a2db9066eef5bdc44a7094af1d08d093fb434a7e4143bfb06db4f3c6f6e43&","hotspots":[{"x":79.23996322402697,"y":74.37352327406309,"title":"Sleutelhanger 3D-print","text":"","type":"image","url":"https://cdn.discordapp.com/attachments/1508215393783779330/1508447459238740079/20260225_210514.jpg?ex=6a1592ab&is=6a14412b&hm=74fe6f6624b9f0be6f946d6eb61744b0ca00a77092f94441f95f3d56a75cc11d&"}],"details":"De creatiekast is een tentoonstellingskast waarin verschillende creaties van leerlingen, vrijwilligers en bezoekers van het FabLab worden getoond. De kast laat zien wat er in het FabLab mogelijk is en geeft een beeld van de vele projecten die door de jaren heen werden gemaakt. Zo vormt de kast niet alleen een display, maar ook een bron van inspiratie voor nieuwe ideeën en workshops.","notesTitle":"Aanvullende notities","notesContent":"","notesEnabled":false},{"name":"Vinylplaatensnijder","intro":"Van afbeelding of tekst naar een sticker op maat.","description":"Plotterinstellingen, transfertape.","image":"https://cdn.discordapp.com/attachments/1508215393783779330/1508219222927478895/20260520_203125.jpg?ex=6a14be1c&is=6a136c9c&hm=d9eb7d020161b348d9fc7062c73df76adadb7f335fb98a4878312c36b4d660c3&","hotspots":[{"x":14.387093930444747,"y":67.16796875,"title":"Soorten folie","text":"Permanent, removable, glitter.","type":"text","url":""},{"x":68.8323709613435,"y":33.001302083333336,"title":"Instructievideo ","text":"Deze video is zelf gemaakt door een medewerker van het FabLab.","type":"video","url":"<iframe src=\"https://player.vimeo.com/video/1195382628?badge=0&amp;autopause=0&amp;player_id=0&amp;app_id=58479&amp;loop=1\" width=\"640\" height=\"360\" frameborder=\"0\" allow=\"autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share\" referrerpolicy=\"strict-origin-when-cross-origin\" title=\"FabLab Erpe Mere instructievideo vinylplatensnijder\"></iframe>"}],"details":"De vinylplaatensnijder maakt het heel eenvoudig om zelf stickers, labels en sjablonen te ontwerpen en uit te snijden. Je hebt vooral een afbeelding of tekst nodig; de machine snijdt die nauwkeurig uit vinyl, zodat je snel een nette en bruikbare sticker krijgt.","notesTitle":"Toepassing in praktijk","notesContent":"In de praktijk kunnen leerlingen eerst een eenvoudige vorm, tekst of illustratie kiezen en die digitaal klaarzetten om uit te snijden. Daarna bekijken ze hoe de folie in de machine wordt geplaatst, hoe het snijproces werkt en hoe de sticker uiteindelijk wordt “geweest” of overgezet op een drager.","notesEnabled":true},{"name":"Afbeeldingpress","intro":"Bedruk mokken, T-shirts, petten en nog zoveel meer...","description":"T-shirts, tassen persen.","image":"https://cdn.discordapp.com/attachments/1508215393783779330/1508528637966680285/20260520_203131.jpg?ex=6a15de46&is=6a148cc6&hm=2bdd6bb7a07a8b630571b23333249a720091c13780a5403d836b752c2baee185&","hotspots":[{"x":8.180896548684268,"y":19.459635416666668,"title":"Korte video van bedruk proces","text":"","type":"video","url":"<iframe src=\"https://player.vimeo.com/video/1195386647?badge=0&amp;autopause=0&amp;player_id=0&amp;app_id=58479&amp;autoplay=1&amp;muted=1&amp;loop=1\" width=\"400\" height=\"300\" frameborder=\"0\" allow=\"autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share\" referrerpolicy=\"strict-origin-when-cross-origin\" title=\"Fablab - Afbeeldingpress proces\"></iframe>"},{"x":27.92788821792216,"y":60.084635416666664,"title":"Quiz","text":"","type":"quiz","quizQuestion":"Waarom is het belangrijk om de juiste temperatuur in te stellen op de sublimatiepers voor polyester textiel?","quizOptions":["Omdat de temperatuur alleen bepaalt hoe snel de pers sluit, niet de kwaliteit van de transfer.","Omdat een lagere temperatuur altijd veiliger is, ook al wordt de inkt niet volledig gesublimeerd."," Omdat een zo hoog mogelijke temperatuur altijd de meest heldere kleuren geeft, ongeacht het materiaal.","Omdat de juiste temperatuur ervoor zorgt dat de inkt volledig in de vezels trekt zonder het materiaal te verbranden."],"quizCorrect":3}],"details":"Met de afbeeldingpers zet je een ontwerp over op een T-shirt, tas of ander geschikt materiaal. Door warmte en druk hecht de print stevig vast en ontstaat een zichtbaar eindresultaat dat leerlingen zelf kunnen maken en mee naar huis nemen.","notesTitle":"Aanvullende notities","notesContent":"","notesEnabled":false},{"name":"3D-printers","intro":"Ontwerpen, slicen, printen.","description":"Filament, slicer, bed leveling.","image":"https://cdn.discordapp.com/attachments/1508215393783779330/1508531320085549231/489910923_1269398194779881_1715769937410853612_n.jpg?ex=6a15e0c5&is=6a148f45&hm=87201c14acacb30dbf4a584f90d6f0072e2f4f3a27ddcb5ccd2233ed45054abf&","hotspots":[{"x":79.34059152818796,"y":14.22730250525222,"title":"Filamenten","text":"In het FabLab wordt uitsluitend gewerkt met PLA en PVA als supportmateriaal. PLA is het standaard printmateriaal en is geschikt voor de meeste prints; PVA wordt gebruikt als oplosbaar supportmateriaal bij de Ultimaker 3, waardoor ook complexere vormen mogelijk worden. De kostprijs hangt af van het gewicht van de print en van het gekozen materiaaltype.","type":"text","url":""},{"x":11.6366200908009,"y":45.544705814908944,"title":"De printer in actie","text":"Hier is de printer bezig aan mijn eigen ontwerp. Ik wou graag een \"deskorganizer\" maken tegen de examenperiode om al mijn fluostiften en pennen mooi voor te stellen.","type":"image","url":"https://cdn.discordapp.com/attachments/1508215393783779330/1508531424234569850/20260429_213033.jpg?ex=6a15e0de&is=6a148f5e&hm=de50943b6483b888fef1f960d4a356475b17e22022e3452638388d5b89461a8b&"}],"extraImageUrl":"https://media.overclock3d.net/2025/10/Bambu-Lab-Scraper-Two-Colour.jpg","notesTitle":"Toepassing in praktijk","notesContent":"Eerst leer je hoe een ontwerp wordt voorbereid in Bambulab (afbeelding hieronder), de slicer-software waarmee een 3D-model wordt omgezet naar printerinstructies die de printer kan lezen. Hierin kan je nog zaken aanpassen, de juiste printer kiezen, de kwaliteit instellen en nagaan of het ontwerp goed op het printbed ligt. Zo zie je hoe jouw idee er fysiek zal uitzien.","notesEnabled":true,"details":"In het Fablab zijn 4 printers aanwezig, elk een andere unieke naam toegewezen. Deze worden gestuurd via de digitale omgeving van BambuLab. Introducties naar 3D printen zijn erg toegankelijk en maken gebruik van een spel/ontdeksite: https://www.tinkercad.com \n"},{"name":"Het Open-FabLab","intro":"Vrije werkruimte voor eigen projecten, experimenten en begeleiding op maat.","description":"LED's, weerstanden, veilig experimenteren.","image":"https://static.wixstatic.com/media/nsplsh_6c71647257324f2d474b41~mv2_d_7360_4912_s_4_2.jpg/v1/fill/w_1135,h_697,al_c,q_90,enc_avif,quality_auto/nsplsh_6c71647257324f2d474b41~mv2_d_7360_4912_s_4_2.jpg","hotspots":[{"x":82.79631507030459,"y":60.826526748525986,"title":"De website van Fablab","text":"","type":"link","url":"https://www.fablaberpemere.be/workshops"},{"x":38.929783576497556,"y":80.2131227348948,"title":"Openingsuren & Materiaal info","text":"Openingsuren: \nElke woensdag- en vrijdagavond van 18.00 tot 22.00 uur.\n\nMaterialen: \nHerbruikbaar materiaal is gratis; niet-herbruikbaar materiaal wordt aangerekend.\n\n","type":"text","url":""},{"x":30.325737206329617,"y":26.20760534429599,"title":"Abonnement","text":"Een FabLab-abonnement kost €150 per jaar. Inwoners van Erpe-Mere en studenten krijgen €25 korting. Abonnees kunnen de lasercutter tot 2 uur per dag reserveren, betalen geen lasertijd en krijgen voordeligere prijzen voor 3D-printmateriaal. Van abonnees wordt verwacht dat zij hun realisaties op de webpagina van FabLab Erpe-Mere plaatsen.","type":"text","url":""}],"details":"Het OpenFabLab is het moment waarop bezoekers zelfstandig of met ondersteuning aan hun eigen ideeën kunnen werken. Er is begeleiding aanwezig, maar de nadruk ligt op zelf aan de slag gaan, uitproberen en leren door te maken. Het OpenFabLab is toegankelijk voor jongeren en volwassenen uit de buurt en vormt een laagdrempelige kennismaking met technologie, digitale fabricatie en creatief ontwerp.","notesTitle":"Aanvullende notities","notesContent":"De praktijkdoelstelling van het OpenFabLab is om bezoekers te laten oefenen met ontwerpen, bouwen, testen en bijsturen in een echte maakomgeving. Leerlingen en andere deelnemers ontwikkelen daarbij technische vaardigheden, probleemoplossend denken en zelfstandigheid. Tegelijk krijgen ze de kans om hun eigen project uit te werken met ondersteuning van vrijwilligers of begeleiders wanneer dat nodig is.","notesEnabled":true}];
+
+  let mainSettings = JSON.parse(JSON.stringify(defaultMain));
+  let rooms = JSON.parse(JSON.stringify(defaultRooms));
+  try {
+    const savedMain = localStorage.getItem('fablab_main');
+    if (savedMain) mainSettings = JSON.parse(savedMain);
+    const savedRooms = localStorage.getItem('fablab_rooms');
+    if (savedRooms) rooms = JSON.parse(savedRooms);
+  } catch(e) { console.warn(e); }
+
+  function saveToLocalStorage() {
+    try {
+      localStorage.setItem('fablab_main', JSON.stringify(mainSettings));
+      localStorage.setItem('fablab_rooms', JSON.stringify(rooms));
+      showStatus('Opgeslagen');
+    } catch(e) { alert('Opslag mislukt: ' + e); }
+  }
+
+  function showStatus(msg) {
+    let d = document.createElement('div');
+    d.className = 'status-message';
+    d.textContent = msg;
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 3000);
+  }
+
+  function applyMainUI() {
+    document.getElementById('mainTag').innerHTML = mainSettings.tag;
+    document.getElementById('mainTitle').innerHTML = mainSettings.title;
+    document.getElementById('mainDescription').innerHTML = mainSettings.description;
+  }
+  applyMainUI();
+
+  const screenWheel = document.getElementById('screen-wheel');
+  const screenRoom = document.getElementById('screen-room');
+  const backBtn = document.getElementById('backBtn');
+  const spinBtn = document.getElementById('spinBtn');
+  const showAllBtn = document.getElementById('showAllBtn');
+  const gashaponMachine = document.getElementById('gashaponMachine');
+  const capsuleDrop = document.getElementById('capsuleDrop');
+  const spinStatus = document.getElementById('spinStatus');
+  const wheelEditor = document.getElementById('wheelEditor');
+  const roomEditor = document.getElementById('roomEditor');
+  const exitEditBtnWheel = document.getElementById('exitEditBtnWheel');
+  const exitEditBtnRoom = document.getElementById('exitEditBtnRoom');
+  const saveWheelSettingsBtn = document.getElementById('saveWheelSettingsBtn');
+  const editMainTag = document.getElementById('editMainTag');
+  const editMainTitle = document.getElementById('editMainTitle');
+  const editMainDescription = document.getElementById('editMainDescription');
+  const addHotspotBtnElem = document.getElementById('addHotspotBtn');
+  const changeZoneImageBtnElem = document.getElementById('changeZoneImageBtn');
+  const setExtraImageBtn = document.getElementById('setExtraImageBtn');
+  const hotspotListEditorElem = document.getElementById('hotspotListEditor');
+  const roomPhoto = document.getElementById('roomPhoto');
+  const hotspotsLayer = document.getElementById('hotspotsLayer');
+  const roomTitleElem = document.getElementById('roomTitle');
+  const roomIntroElem = document.getElementById('roomIntro');
+  const roomDetailsElem = document.getElementById('roomDetails');
+  const notesContainer = document.getElementById('notesContainer');
+  const notesTitleElem = document.getElementById('notesTitle');
+  const roomNotesElem = document.getElementById('roomNotes');
+  const extraImageContainer = document.getElementById('extraImageContainer');
+  const extraImage = document.getElementById('extraImage');
+  const hotspotModalElem = document.getElementById('hotspotModal');
+  const closeModalBtnElem = document.getElementById('closeModalBtn');
+  const modalTitleElem = document.getElementById('modalTitle');
+  const modalMediaElem = document.getElementById('modalMedia');
+  const editHotspotModalElem = document.getElementById('editHotspotModal');
+  const closeEditHotspotBtnElem = document.getElementById('closeEditHotspotBtn');
+  const cancelEditHotspotBtnElem = document.getElementById('cancelEditHotspotBtn');
+  const saveHotspotBtnElem = document.getElementById('saveHotspotBtn');
+  const hotspotTitleInputElem = document.getElementById('hotspotTitle');
+  const hotspotTextInputElem = document.getElementById('hotspotText');
+  const hotspotTypeSelectElem = document.getElementById('hotspotType');
+  const urlFieldElem = document.getElementById('urlField');
+  const quizFieldsElem = document.getElementById('quizFields');
+  const editTitleModalElem = document.getElementById('editTitleModal');
+  const closeTitleEditBtnElem = document.getElementById('closeTitleEditBtn');
+  const cancelTitleEditBtnElem = document.getElementById('cancelTitleEditBtn');
+  const saveTitleBtnElem = document.getElementById('saveTitleBtn');
+  const titleEditInputElem = document.getElementById('titleEditInput');
+  const editIntroModalElem = document.getElementById('editIntroModal');
+  const closeIntroEditBtnElem = document.getElementById('closeIntroEditBtn');
+  const cancelIntroEditBtnElem = document.getElementById('cancelIntroEditBtn');
+  const saveIntroBtnElem = document.getElementById('saveIntroBtn');
+  const introEditInputElem = document.getElementById('introEditInput');
+  const editDescriptionModalElem = document.getElementById('editDescriptionModal');
+  const closeDescEditBtnElem = document.getElementById('closeDescEditBtn');
+  const cancelDescEditBtnElem = document.getElementById('cancelDescEditBtn');
+  const saveDescriptionBtnElem = document.getElementById('saveDescriptionBtn');
+  const descriptionEditInputElem = document.getElementById('descriptionEditInput');
+  const editNotesModalElem = document.getElementById('editNotesModal');
+  const closeNotesEditBtnElem = document.getElementById('closeNotesEditBtn');
+  const cancelNotesEditBtnElem = document.getElementById('cancelNotesEditBtn');
+  const saveNotesBtnElem = document.getElementById('saveNotesBtn');
+  const notesTitleEditInput = document.getElementById('notesTitleEditInput');
+  const notesContentEditInput = document.getElementById('notesContentEditInput');
+  const notesEnabledEditInput = document.getElementById('notesEnabledEditInput');
+  const setZoneImageModalElem = document.getElementById('setZoneImageModal');
+  const closeZoneImageModalBtnElem = document.getElementById('closeZoneImageModalBtn');
+  const saveZoneImageBtnElem = document.getElementById('saveZoneImageBtn');
+  const zoneImageUrlInputElem = document.getElementById('zoneImageUrl');
+  const setExtraImageModalElem = document.getElementById('setExtraImageModal');
+  const closeExtraImageModalBtnElem = document.getElementById('closeExtraImageModalBtn');
+  const saveExtraImageBtnElem = document.getElementById('saveExtraImageBtn');
+  const extraImageUrlInputElem = document.getElementById('extraImageUrlInput');
+  const roomsListModalElem = document.getElementById('roomsListModal');
+  const closeRoomListBtnElem = document.getElementById('closeRoomListBtn');
+  const roomsListContainerElem = document.getElementById('roomsListContainer');
+
+  let editMode = false;
+  let currentRoom = null;
+  let currentEditingHotspotIndex = null;
+  let isAddingNewHotspot = false;
+  let newHotspotPosition = null;
+  let currentRotation = 0;
+  let spinning = false;
+  let selectedRoomForCapsule = null;
+
+  function escapeXml(s) { return s.replace(/[<>&]/g, m => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[m])); }
+  function getPixelCoordinates(spot) {
+    let w = roomPhoto.naturalWidth, h = roomPhoto.naturalHeight;
+    if (!w || !h) { w = roomPhoto.clientWidth; h = roomPhoto.clientHeight; }
+    if (w && h) return `(${Math.round((spot.x/100)*w)}px, ${Math.round((spot.y/100)*h)}px)`;
+    return `(${spot.x.toFixed(1)}%, ${spot.y.toFixed(1)}%)`;
+  }
+  function escapeHtml(s) { return s.replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[m])); }
+  function splitLabel(t) {
+    if (t.length <= 12) return [t];
+    let words = t.split(' '), lines = [], cur = '';
+    for (let w of words) {
+      if ((cur + w).length <= 12) cur += (cur ? ' ' : '') + w;
+      else { if (cur) lines.push(cur); cur = w; }
+    }
+    if (cur) lines.push(cur);
+    if (lines.length === 1 && lines[0].length > 12) lines = [lines[0].substring(0,12), lines[0].substring(12)];
+    return lines;
+  }
+
+  function showScreen(name) {
+    if (name === 'wheel') {
+      if (editMode) disableEditMode();
+      screenWheel.classList.add('active');
+      screenRoom.classList.remove('active');
+    } else {
+      screenWheel.classList.remove('active');
+      screenRoom.classList.add('active');
+    }
+  }
+
+  function openRoom(room) {
+    if (editMode) disableEditMode();
+    currentRoom = room;
+    roomTitleElem.textContent = room.name;
+    roomIntroElem.textContent = room.intro;
+    roomDetailsElem.textContent = room.details || room.description || 'Meer informatie volgt';
+    if (room.notesEnabled !== false) {
+      notesContainer.style.display = 'block';
+      notesTitleElem.innerHTML = escapeHtml(room.notesTitle || "Aanvullende notities");
+      roomNotesElem.innerHTML = room.notesContent ? escapeHtml(room.notesContent) : 'Geen notities toegevoegd.';
+    } else {
+      notesContainer.style.display = 'none';
+    }
+    if (room.extraImageUrl && room.extraImageUrl.trim()) {
+      extraImageContainer.style.display = 'block';
+      extraImage.src = room.extraImageUrl;
+    } else {
+      extraImageContainer.style.display = 'none';
+      extraImage.src = '';
+    }
+    roomPhoto.src = room.image;
+    renderHotspots();
+    renderHotspotList();
+    showScreen('room');
+  }
+
+  function renderHotspots() {
+    hotspotsLayer.innerHTML = '';
+    if (!currentRoom) return;
+    currentRoom.hotspots.forEach((spot) => {
+      const dot = document.createElement('div');
+      dot.className = 'hotspot';
+      dot.style.left = spot.x + '%';
+      dot.style.top = spot.y + '%';
+      if (editMode) {
+        dot.style.backgroundColor = '#fbbf24';
+        dot.style.cursor = 'grab';
+        dot.style.boxShadow = '0 0 0 3px rgba(251,191,36,0.6)';
+        let drag = false;
+        dot.addEventListener('mousedown', (e) => {
+          e.stopPropagation();
+          drag = true;
+          const onMove = (me) => {
+            if (!drag) return;
+            const rect = roomPhoto.getBoundingClientRect();
+            let px = ((me.clientX - rect.left)/rect.width)*100;
+            let py = ((me.clientY - rect.top)/rect.height)*100;
+            spot.x = Math.min(100,Math.max(0,px));
+            spot.y = Math.min(100,Math.max(0,py));
+            renderHotspots();
+            renderHotspotList();
+            saveToLocalStorage();
+          };
+          const onUp = () => {
+            drag = false;
+            document.removeEventListener('mousemove', onMove);
+            document.removeEventListener('mouseup', onUp);
+          };
+          document.addEventListener('mousemove', onMove);
+          document.addEventListener('mouseup', onUp);
+        });
+      } else {
+        dot.addEventListener('click', (e) => { e.stopPropagation(); showHotspotModal(spot); });
+      }
+      hotspotsLayer.appendChild(dot);
+    });
+  }
+
+  function getVideoHtml(input) {
+    if (!input) return '<div class="info-box"><p>Geen video opgegeven.</p></div>';
+    input = input.trim();
+    if (input.startsWith('http')) {
+      let match = input.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]+)/);
+      if (match) return `<div class="media-frame"><iframe src="https://www.youtube.com/embed/${match[1]}" allowfullscreen></iframe></div>`;
+      let vimeoMatch = input.match(/vimeo\.com\/(\d+)/);
+      if (vimeoMatch) return `<div class="media-frame"><iframe src="https://player.vimeo.com/video/${vimeoMatch[1]}" allowfullscreen></iframe></div>`;
+      return `<div class="media-frame"><iframe src="${input}" allowfullscreen></iframe></div>`;
+    } else {
+      if (input.includes('<iframe')) {
+        return `<div class="media-frame">${input}</div><style>.media-frame iframe { width: 100%; height: 100%; border: 0; }</style>`;
+      } else {
+        return `<div class="info-box"><p>Ongeldige video-invoer.</p></div>`;
+      }
+    }
+  }
+
+  function showQuizModal(spot) {
+    modalTitleElem.textContent = spot.title;
+    let html = `<div class="uitleg-box">${escapeHtml(spot.text || '')}</div>`;
+    html += `<div style="margin: 1rem 0;"><strong>❓ ${escapeHtml(spot.quizQuestion)}</strong></div>`;
+    const opts = spot.quizOptions || ["Optie 1", "Optie 2", "Optie 3", "Optie 4"];
+    const correct = spot.quizCorrect;
+    html += `<div id="quiz-options-container">`;
+    opts.forEach((opt, idx) => { html += `<div class="quiz-option" data-opt-index="${idx}">${escapeHtml(opt)}</div>`; });
+    html += `</div><div id="quiz-feedback" class="quiz-feedback"></div>`;
+    modalMediaElem.innerHTML = html;
+    hotspotModalElem.classList.add('open');
+    setTimeout(() => {
+      const container = document.getElementById('quiz-options-container');
+      if (!container) return;
+      const options = container.querySelectorAll('.quiz-option');
+      const feedbackDiv = document.getElementById('quiz-feedback');
+      let answered = false;
+      options.forEach(optDiv => {
+        optDiv.addEventListener('click', () => {
+          if (answered) return;
+          const idx = parseInt(optDiv.getAttribute('data-opt-index'));
+          if (idx === correct) {
+            optDiv.classList.add('correct');
+            feedbackDiv.textContent = "✓ Juist! Goed gedaan.";
+            feedbackDiv.style.color = "#81c784";
+            answered = true;
+          } else {
+            optDiv.classList.add('wrong');
+            feedbackDiv.textContent = "✗ Fout, probeer een ander antwoord.";
+            feedbackDiv.style.color = "#ef9a9a";
+          }
+        });
+      });
+    }, 10);
+  }
+
+  function showHotspotModal(spot) {
+    if (spot.type === 'quiz') { showQuizModal(spot); return; }
+    modalTitleElem.textContent = spot.title;
+    let html = '';
+    if (spot.type === 'text') {
+      html = `<div class="tekst-only">${escapeHtml(spot.text) || '<em>Geen uitleg</em>'}</div>`;
+    } else {
+      if (spot.text) html += `<div class="uitleg-box">Uitleg: ${escapeHtml(spot.text)}</div>`;
+      if (spot.type === 'video') html += getVideoHtml(spot.url);
+      else if (spot.type === 'image' && spot.url) html += `<div class="media-frame"><img src="${spot.url}" style="width:100%; height:100%; object-fit:contain;"></div>`;
+      else if (spot.type === 'link' && spot.url) html += `<div class="info-box"><p><a href="${spot.url}" target="_blank" style="color:#38bdf8;">Ga naar externe link →</a></p></div>`;
+      else html += `<div class="info-box"><p>Geen geldige URL.</p></div>`;
+    }
+    modalMediaElem.innerHTML = html;
+    hotspotModalElem.classList.add('open');
+  }
+
+  function renderHotspotList() {
+    if (!currentRoom) return;
+    hotspotListEditorElem.innerHTML = '';
+    currentRoom.hotspots.forEach((spot, idx) => {
+      const div = document.createElement('div');
+      div.className = 'hotspot-list-item';
+      const coord = getPixelCoordinates(spot);
+      let typeLabel = spot.type;
+      if (spot.type === 'quiz') typeLabel = 'Quiz';
+      div.innerHTML = `<span><strong>${idx+1}. ${spot.title}</strong><br><small>${coord} · ${typeLabel}</small></span><div><button class="edit-hotspot-btn">✏️</button><button class="delete-hotspot-btn">🗑️</button></div>`;
+      div.querySelector('.edit-hotspot-btn').addEventListener('click', () => openEditHotspotModal(idx));
+      div.querySelector('.delete-hotspot-btn').addEventListener('click', () => {
+        currentRoom.hotspots.splice(idx,1);
+        renderHotspots();
+        renderHotspotList();
+        saveToLocalStorage();
+      });
+      hotspotListEditorElem.appendChild(div);
+    });
+    if (!currentRoom.hotspots.length) hotspotListEditorElem.innerHTML = '<div style="color:#aaa; padding:0.5rem;">Geen hotspots.</div>';
+  }
+
+  function updateUrlAndQuizFields() {
+    const type = hotspotTypeSelectElem.value;
+    if (type === 'video') {
+      urlFieldElem.innerHTML = `<label>Video URL of embed code</label><textarea id="hotspotUrl" rows="4" placeholder="Plak hier een YouTube/Vimeo URL, of een volledige embed-code (iframe)..."></textarea><p style="font-size:0.7rem;">Voorbeeld: https://www.youtube.com/watch?v=... of &lt;iframe src=&quot;https://player.vimeo.com/video/...&quot;&gt;&lt;/iframe&gt;</p>`;
+      urlFieldElem.style.display = 'block';
+      quizFieldsElem.style.display = 'none';
+    } else if (type === 'image' || type === 'link') {
+      urlFieldElem.innerHTML = `<label>URL</label><input type="url" id="hotspotUrl" placeholder="https://...">`;
+      urlFieldElem.style.display = 'block';
+      quizFieldsElem.style.display = 'none';
+    } else if (type === 'quiz') {
+      urlFieldElem.style.display = 'none';
+      quizFieldsElem.innerHTML = `
+        <label>Vraag</label><input type="text" id="quizQuestion" placeholder="Wat is het juiste antwoord?">
+        <label>Antwoord 1</label><input type="text" id="quizOpt1">
+        <label>Antwoord 2</label><input type="text" id="quizOpt2">
+        <label>Antwoord 3</label><input type="text" id="quizOpt3">
+        <label>Antwoord 4</label><input type="text" id="quizOpt4">
+        <label>Juiste antwoord (nummer)</label>
+        <select id="quizCorrect"><option value="0">Antwoord 1</option><option value="1">Antwoord 2</option><option value="2">Antwoord 3</option><option value="3">Antwoord 4</option></select>
+      `;
+      quizFieldsElem.style.display = 'block';
+    } else {
+      urlFieldElem.style.display = 'none';
+      quizFieldsElem.style.display = 'none';
+    }
+
+    if (currentEditingHotspotIndex !== null) {
+      const spot = currentRoom.hotspots[currentEditingHotspotIndex];
+      if (type === 'video' || type === 'image' || type === 'link') {
+        const urlInput = document.getElementById('hotspotUrl');
+        if (urlInput && spot.url !== undefined) urlInput.value = spot.url;
+      } else if (type === 'quiz') {
+        const qInput = document.getElementById('quizQuestion');
+        if (qInput) qInput.value = spot.quizQuestion || '';
+        for (let i=1; i<=4; i++) {
+          const optInput = document.getElementById(`quizOpt${i}`);
+          if (optInput && spot.quizOptions && spot.quizOptions[i-1]) optInput.value = spot.quizOptions[i-1];
+        }
+        const correctSelect = document.getElementById('quizCorrect');
+        if (correctSelect && spot.quizCorrect !== undefined) correctSelect.value = spot.quizCorrect;
+      }
+    }
+  }
+
+  function openEditHotspotModal(idx) {
+    currentEditingHotspotIndex = idx;
+    const spot = currentRoom.hotspots[idx];
+    hotspotTitleInputElem.value = spot.title;
+    hotspotTextInputElem.value = spot.text || '';
+    hotspotTypeSelectElem.value = spot.type || 'text';
+    updateUrlAndQuizFields();
+    editHotspotModalElem.classList.add('open');
+  }
+
+  function saveHotspot() {
+    const type = hotspotTypeSelectElem.value;
+    let url = '', quizQuestion = '', quizOptions = [], quizCorrect = 0;
+    if (type === 'video' || type === 'image' || type === 'link') {
+      const urlInput = document.getElementById('hotspotUrl');
+      if (urlInput) url = urlInput.value;
+    } else if (type === 'quiz') {
+      const qInput = document.getElementById('quizQuestion');
+      quizQuestion = qInput ? qInput.value : '';
+      for (let i=1; i<=4; i++) {
+        const opt = document.getElementById(`quizOpt${i}`);
+        quizOptions.push(opt ? opt.value : '');
+      }
+      const correctSelect = document.getElementById('quizCorrect');
+      quizCorrect = correctSelect ? parseInt(correctSelect.value) : 0;
+    }
+    if (isAddingNewHotspot && newHotspotPosition !== null) {
+      const newSpot = { x: newHotspotPosition.x, y: newHotspotPosition.y, title: hotspotTitleInputElem.value || "Nieuw hotspot", text: hotspotTextInputElem.value || "", type: type };
+      if (type === 'quiz') { newSpot.quizQuestion = quizQuestion; newSpot.quizOptions = quizOptions; newSpot.quizCorrect = quizCorrect; }
+      else { newSpot.url = url; }
+      currentRoom.hotspots.push(newSpot);
+      isAddingNewHotspot = false; newHotspotPosition = null;
+      renderHotspots(); renderHotspotList(); saveToLocalStorage();
+      editHotspotModalElem.classList.remove('open'); showStatus('Hotspot toegevoegd');
+      return;
+    }
+    if (currentEditingHotspotIndex !== null) {
+      const spot = currentRoom.hotspots[currentEditingHotspotIndex];
+      spot.title = hotspotTitleInputElem.value;
+      spot.text = hotspotTextInputElem.value;
+      spot.type = type;
+      if (type === 'quiz') {
+        spot.quizQuestion = quizQuestion; spot.quizOptions = quizOptions; spot.quizCorrect = quizCorrect;
+        delete spot.url;
+      } else {
+        spot.url = url;
+        delete spot.quizQuestion; delete spot.quizOptions; delete spot.quizCorrect;
+      }
+      renderHotspots(); renderHotspotList(); saveToLocalStorage();
+      editHotspotModalElem.classList.remove('open'); showStatus('Hotspot bijgewerkt');
+      currentEditingHotspotIndex = null;
+    }
+  }
+
+  function startCreatingHotspot() {
+    if (!editMode || !currentRoom) { alert('Bewerkmodus niet actief. Gebruik Ctrl+Shift+E in een zone.'); return; }
+    isAddingNewHotspot = true; newHotspotPosition = null;
+    const stage = document.getElementById('imageStage');
+    stage.style.cursor = 'crosshair';
+    const onClick = (e) => {
+      if (!isAddingNewHotspot) return;
+      const rect = roomPhoto.getBoundingClientRect();
+      let px = ((e.clientX - rect.left)/rect.width)*100;
+      let py = ((e.clientY - rect.top)/rect.height)*100;
+      newHotspotPosition = { x: Math.min(100,Math.max(0,px)), y: Math.min(100,Math.max(0,py)) };
+      currentEditingHotspotIndex = null;
+      hotspotTitleInputElem.value = "";
+      hotspotTextInputElem.value = "";
+      hotspotTypeSelectElem.value = "text";
+      updateUrlAndQuizFields();
+      editHotspotModalElem.classList.add('open');
+      stage.removeEventListener('click', onClick);
+      stage.style.cursor = 'default';
+    };
+    stage.addEventListener('click', onClick);
+    setTimeout(() => {
+      if (isAddingNewHotspot && newHotspotPosition === null) {
+        stage.removeEventListener('click', onClick);
+        stage.style.cursor = 'default';
+        isAddingNewHotspot = false;
+        alert('Annuleren');
+      }
+    }, 30000);
+  }
+
+  function openZoneImageDialog() { zoneImageUrlInputElem.value = currentRoom.image || ''; setZoneImageModalElem.classList.add('open'); }
+  function setZoneImage() {
+    const newUrl = zoneImageUrlInputElem.value.trim();
+    if (newUrl) {
+      currentRoom.image = newUrl;
+      roomPhoto.src = newUrl;
+      saveToLocalStorage();
+      showStatus('Zone afbeelding bijgewerkt');
+    } else alert('Voer een URL in');
+    setZoneImageModalElem.classList.remove('open');
+  }
+
+  function openExtraImageDialog() { extraImageUrlInputElem.value = currentRoom.extraImageUrl || ''; setExtraImageModalElem.classList.add('open'); }
+  function setExtraImage() {
+    const newUrl = extraImageUrlInputElem.value.trim();
+    currentRoom.extraImageUrl = newUrl;
+    if (newUrl) { extraImageContainer.style.display = 'block'; extraImage.src = newUrl; }
+    else { extraImageContainer.style.display = 'none'; extraImage.src = ''; }
+    saveToLocalStorage();
+    setExtraImageModalElem.classList.remove('open');
+    showStatus('Extra afbeelding bijgewerkt');
+  }
+
+  function openTitleEditor(){ titleEditInputElem.value = currentRoom.name; editTitleModalElem.classList.add('open'); }
+  function saveTitle(){
+    if(titleEditInputElem.value.trim()){
+      currentRoom.name = titleEditInputElem.value.trim();
+      roomTitleElem.textContent = currentRoom.name;
+      saveToLocalStorage();
+    }
+    editTitleModalElem.classList.remove('open');
+    showStatus('Titel bijgewerkt');
+  }
+
+  function openIntroEditor(){ introEditInputElem.value = currentRoom.intro; editIntroModalElem.classList.add('open'); }
+  function saveIntro(){
+    currentRoom.intro = introEditInputElem.value;
+    roomIntroElem.textContent = currentRoom.intro;
+    saveToLocalStorage();
+    editIntroModalElem.classList.remove('open');
+    showStatus('Intro bijgewerkt');
+  }
+
+  function openDescriptionEditor(){ descriptionEditInputElem.value = currentRoom.details || currentRoom.description || ''; editDescriptionModalElem.classList.add('open'); }
+  function saveDescription(){
+    currentRoom.details = descriptionEditInputElem.value;
+    roomDetailsElem.textContent = currentRoom.details;
+    saveToLocalStorage();
+    editDescriptionModalElem.classList.remove('open');
+    showStatus('Beschrijving bijgewerkt');
+  }
+
+  function openNotesEditor() {
+    notesTitleEditInput.value = currentRoom.notesTitle || "Aanvullende notities";
+    notesContentEditInput.value = currentRoom.notesContent || "";
+    notesEnabledEditInput.checked = currentRoom.notesEnabled !== false;
+    editNotesModalElem.classList.add('open');
+  }
+
+  function saveNotes() {
+    currentRoom.notesTitle = notesTitleEditInput.value;
+    currentRoom.notesContent = notesContentEditInput.value;
+    currentRoom.notesEnabled = notesEnabledEditInput.checked;
+    if (currentRoom.notesEnabled) {
+      notesContainer.style.display = 'block';
+      notesTitleElem.innerHTML = escapeHtml(currentRoom.notesTitle);
+      roomNotesElem.innerHTML = currentRoom.notesContent ? escapeHtml(currentRoom.notesContent) : 'Geen notities toegevoegd.';
+    } else {
+      notesContainer.style.display = 'none';
+    }
+    saveToLocalStorage();
+    editNotesModalElem.classList.remove('open');
+    showStatus('Notities bijgewerkt');
+  }
+
+  let editTitleBtn=null, editIntroBtn=null, editDescBtn=null, editNotesBtn=null, editExtraImageBtn=null;
+  function addZoneEditorButtons() {
+    if (!editTitleBtn) { const tg = document.querySelector('#screen-room .topbar .title-group'); if(tg){ editTitleBtn=document.createElement('button'); editTitleBtn.textContent='✏️ Bewerk titel'; editTitleBtn.className='edit-title-btn'; editTitleBtn.onclick=openTitleEditor; tg.appendChild(editTitleBtn); } }
+    if (!editIntroBtn) { const ic = document.querySelector('#screen-room .topbar .intro-container'); if(ic){ editIntroBtn=document.createElement('button'); editIntroBtn.textContent='✏️ Bewerk intro'; editIntroBtn.className='edit-intro-btn'; editIntroBtn.onclick=openIntroEditor; ic.appendChild(editIntroBtn); } }
+    if (!editDescBtn) { const side = document.querySelector('#screen-room .sidepanel .info-box'); if(side){ editDescBtn=document.createElement('button'); editDescBtn.textContent='✏️ Bewerk beschrijving'; editDescBtn.className='edit-desc-btn'; editDescBtn.onclick=openDescriptionEditor; side.appendChild(editDescBtn); } }
+    if (!editNotesBtn) { const notesBox = document.querySelector('#screen-room .sidepanel .notes-box'); if(notesBox){ editNotesBtn=document.createElement('button'); editNotesBtn.textContent='✏️ Bewerk notities (titel, inhoud, aan/uit)'; editNotesBtn.className='edit-notes-title-btn'; editNotesBtn.onclick=openNotesEditor; notesBox.appendChild(editNotesBtn); } }
+    if (!editExtraImageBtn) { const extraBox = document.querySelector('#screen-room .sidepanel .extra-image-box'); if(extraBox){ editExtraImageBtn=document.createElement('button'); editExtraImageBtn.textContent='✏️ Bewerk extra afbeelding'; editExtraImageBtn.className='edit-extra-image-btn'; editExtraImageBtn.onclick=openExtraImageDialog; extraBox.appendChild(editExtraImageBtn); } }
+  }
+
+  function removeZoneEditorButtons() {
+    if(editTitleBtn) editTitleBtn.remove();
+    if(editIntroBtn) editIntroBtn.remove();
+    if(editDescBtn) editDescBtn.remove();
+    if(editNotesBtn) editNotesBtn.remove();
+    if(editExtraImageBtn) editExtraImageBtn.remove();
+    editTitleBtn=editIntroBtn=editDescBtn=editNotesBtn=editExtraImageBtn=null;
+  }
+
+  function disableEditMode() {
+    editMode = false;
+    wheelEditor.style.display = 'none';
+    roomEditor.style.display = 'none';
+    removeZoneEditorButtons();
+    if (screenRoom.classList.contains('active')) renderHotspots();
+  }
+
+  function enableEditMode() {
+    editMode = true;
+    if (screenWheel.classList.contains('active')) {
+      wheelEditor.style.display = 'flex';
+      roomEditor.style.display = 'none';
+      editMainTag.value = mainSettings.tag;
+      editMainTitle.value = mainSettings.title.replace(/<br>/g, '\n');
+      editMainDescription.value = mainSettings.description;
+    } else if (screenRoom.classList.contains('active')) {
+      wheelEditor.style.display = 'none';
+      roomEditor.style.display = 'flex';
+      renderHotspots();
+      renderHotspotList();
+      addZoneEditorButtons();
+    }
+  }
+
+  function toggleEditMode() { if (editMode) disableEditMode(); else enableEditMode(); }
+
+  function saveWheelSettings() {
+    mainSettings.tag = editMainTag.value;
+    mainSettings.title = editMainTitle.value.replace(/\n/g, '<br>');
+    mainSettings.description = editMainDescription.value;
+    applyMainUI();
+    saveToLocalStorage();
+    showStatus('Hoofdmenu bijgewerkt');
+  }
+
+  function spinWheel() {
+    if (spinning) return;
+    spinning = true;
+    spinBtn.disabled = true;
+    selectedRoomForCapsule = rooms[Math.floor(Math.random() * rooms.length)];
+    spinStatus.textContent = 'De capsulemachine draait...';
+    if (capsuleDrop) {
+      capsuleDrop.classList.remove('is-visible', 'opening');
+      capsuleDrop.style.display = 'none';
+    }
+    if (gashaponMachine) gashaponMachine.classList.add('is-spinning');
+
+    setTimeout(() => {
+      if (gashaponMachine) gashaponMachine.classList.remove('is-spinning');
+      if (capsuleDrop) {
+        capsuleDrop.style.display = 'block';
+        capsuleDrop.classList.add('is-visible');
+      }
+      spinStatus.textContent = 'Je capsule is gevallen — open ze om je hoek te ontdekken.';
+      spinning = false;
+      spinBtn.disabled = false;
+    }, 2600);
+  }
+
+  function openCapsuleReward() {
+    if (!selectedRoomForCapsule || spinning) return;
+    if (capsuleDrop) capsuleDrop.classList.add('opening');
+    spinStatus.textContent = `Capsule geopend: ${selectedRoomForCapsule.name}`;
+    setTimeout(() => {
+      if (capsuleDrop) {
+        capsuleDrop.classList.remove('is-visible', 'opening');
+        capsuleDrop.style.display = 'none';
+      }
+      openRoom(selectedRoomForCapsule);
+    }, 520);
+  }
+
+  function showAllRoomsModal() {
+    roomsListContainerElem.innerHTML = '';
+    const grid = document.createElement('div');
+    grid.className = 'rooms-grid';
+    rooms.forEach(room => {
+      const card = document.createElement('div');
+      card.className = 'room-card-select';
+      card.innerHTML = `<h4>${room.name}</h4><p style="font-size:0.8rem;">${room.intro.substring(0,75)}</p>`;
+      card.addEventListener('click', () => { roomsListModalElem.classList.remove('open'); openRoom(room); });
+      grid.appendChild(card);
+    });
+    roomsListContainerElem.appendChild(grid);
+    roomsListModalElem.classList.add('open');
+  }
+
+  function exportAsHtml() {
+    const wasEditMode = editMode;
+    if (wasEditMode) disableEditMode();
+    const currentHtml = document.documentElement.outerHTML;
+    const newMainJson = JSON.stringify(mainSettings);
+    const newRoomsJson = JSON.stringify(rooms);
+    let newHtml = currentHtml.replace(/const defaultMain = \{[\s\S]*?\};/, `const defaultMain = ${newMainJson};`).replace(/const defaultRooms = \[[\s\S]*?\];/, `const defaultRooms = ${newRoomsJson};`);
+    const blob = new Blob([newHtml], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'fablab_exported.html';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showStatus('HTML‑bestand met huidige data gedownload!');
+    if (wasEditMode) enableEditMode();
+  }
+
+  function stopMediaInModal() {
+    const mediaContainer = document.getElementById('modalMedia');
+   if (!mediaContainer) return;
+  
+   // Stop alle video-elementen (HTML5 video)
+    const videos = mediaContainer.querySelectorAll('video');
+    videos.forEach(video => {
+    video.pause();
+    video.currentTime = 0;  // optioneel: terug naar begin
+   });
+  
+   // Stop alle iframes (YouTube, Vimeo, etc.) door de src te herladen naar een lege string
+   const iframes = mediaContainer.querySelectorAll('iframe');
+   iframes.forEach(iframe => {
+    // Bewaar de huidige src tijdelijk, zet op leeg, dan terugzetten? 
+    // Simpelste: zet src naar '' en daarna terug? Maar dan laadt de video opnieuw als de modal weer open gaat.
+    // Beter: roep de postMessage pauzeer-API aan voor YouTube/Vimeo? Dat is complex.
+    // Eenvoudig en effectief: vervang de iframe door een nieuwe lege iframe.
+    const src = iframe.src;
+    iframe.src = '';
+    // Herstel de src niet; bij volgende opening wordt de HTML opnieuw gegenereerd.
+    });
+  }
+  spinBtn.addEventListener('click', spinWheel);
+  showAllBtn.addEventListener('click', showAllRoomsModal);
+  backBtn.addEventListener('click', () => showScreen('wheel'));
+  closeModalBtnElem.addEventListener('click', () => hotspotModalElem.classList.remove('open'));
+  hotspotModalElem.addEventListener('click', (e) => {if (e.target === hotspotModalElem) {stopMediaInModal();hotspotModalElem.classList.remove('open');}});
+  closeRoomListBtnElem.addEventListener('click', () => roomsListModalElem.classList.remove('open'));
+  if (capsuleDrop) capsuleDrop.addEventListener('click', openCapsuleReward);
+  exitEditBtnWheel.addEventListener('click', disableEditMode);
+  exitEditBtnRoom.addEventListener('click', disableEditMode);
+  saveWheelSettingsBtn.addEventListener('click', saveWheelSettings);
+  addHotspotBtnElem.addEventListener('click', startCreatingHotspot);
+  changeZoneImageBtnElem.addEventListener('click', openZoneImageDialog);
+  setExtraImageBtn.addEventListener('click', openExtraImageDialog);
+  closeEditHotspotBtnElem.addEventListener('click', () => editHotspotModalElem.classList.remove('open'));
+  cancelEditHotspotBtnElem.addEventListener('click', () => {
+    if (isAddingNewHotspot) { isAddingNewHotspot = false; newHotspotPosition = null; }
+    editHotspotModalElem.classList.remove('open');
+  });
+  saveHotspotBtnElem.addEventListener('click', saveHotspot);
+  hotspotTypeSelectElem.addEventListener('change', updateUrlAndQuizFields);
+  closeTitleEditBtnElem.addEventListener('click', () => editTitleModalElem.classList.remove('open'));
+  cancelTitleEditBtnElem.addEventListener('click', () => editTitleModalElem.classList.remove('open'));
+  saveTitleBtnElem.addEventListener('click', saveTitle);
+  closeIntroEditBtnElem.addEventListener('click', () => editIntroModalElem.classList.remove('open'));
+  cancelIntroEditBtnElem.addEventListener('click', () => editIntroModalElem.classList.remove('open'));
+  saveIntroBtnElem.addEventListener('click', saveIntro);
+  closeDescEditBtnElem.addEventListener('click', () => editDescriptionModalElem.classList.remove('open'));
+  cancelDescEditBtnElem.addEventListener('click', () => editDescriptionModalElem.classList.remove('open'));
+  saveDescriptionBtnElem.addEventListener('click', saveDescription);
+  closeNotesEditBtnElem.addEventListener('click', () => editNotesModalElem.classList.remove('open'));
+  cancelNotesEditBtnElem.addEventListener('click', () => editNotesModalElem.classList.remove('open'));
+  saveNotesBtnElem.addEventListener('click', saveNotes);
+  closeZoneImageModalBtnElem.addEventListener('click', () => setZoneImageModalElem.classList.remove('open'));
+  saveZoneImageBtnElem.addEventListener('click', setZoneImage);
+  closeExtraImageModalBtnElem.addEventListener('click', () => setExtraImageModalElem.classList.remove('open'));
+  saveExtraImageBtnElem.addEventListener('click', setExtraImage);
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey && e.shiftKey && e.key === 'E') { e.preventDefault(); toggleEditMode(); }
+    if (e.ctrlKey && e.shiftKey && e.key === 'O') { e.preventDefault(); exportAsHtml(); }
+  });
+
+  rebuildWheel();
+  if (capsuleDrop) capsuleDrop.style.display = 'none';
+</script>
+
+</body></html>
